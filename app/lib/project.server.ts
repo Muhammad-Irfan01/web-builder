@@ -57,6 +57,7 @@ export async function resolveProject(
   }
 
   let project: any = null;
+  let viaHost = false;
 
   if (projectId) {
     project = await prisma.project.findUnique({ 
@@ -99,6 +100,7 @@ export async function resolveProject(
       }
     });
 
+    viaHost = true;
     if (domainEntry) {
       project = domainEntry.project;
     } else {
@@ -116,6 +118,9 @@ export async function resolveProject(
   }
 
   if (!project) return null;
+  // On a store's own web address only the published site is shown. Drafts stay reachable through their
+  // preview link (/pub/<id>) and inside the editor, never on the live domain before "Publish".
+  if (viaHost && !project.isPublished) return null;
 
   // Extract storeId from the apiKey JWT payload
   let storeId: string = project.storeId; // fallback to direct DB column

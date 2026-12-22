@@ -62,7 +62,7 @@ export async function profileStore(
       fetch(`${apiBaseUrl}/api/products?limit=50`, { headers }).then(r => r.ok ? r.json() : null),
       fetch(`${apiBaseUrl}/api/booking-slots`, { headers }).then(r => r.ok ? r.json() : null),
       fetch(`${apiBaseUrl}/api/rentals/assets`, { headers }).then(r => r.ok ? r.json() : null),
-      fetch(`${apiBaseUrl}/api/store/me`, { headers }).then(r => r.ok ? r.json() : null),
+      fetch(`${apiBaseUrl}/api/store/${encodeURIComponent(storeId)}`, { headers }).then(r => r.ok ? r.json() : null),
     ]);
 
     if (prodRes.status === 'fulfilled' && prodRes.value) {

@@ -567,11 +567,8 @@ function BookingCalendarSection({ products = [], staff = [], slots = [] }: { pro
         avatar: s.avatar || s.imageUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${s.id || s.name}`,
       }));
     }
-    return [
-      { id: 'staff-1', name: 'Alex Rivera', role: 'Senior Stylist', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Alex' },
-      { id: 'staff-2', name: 'Jordan Chen', role: 'Wellness Expert', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Jordan' },
-      { id: 'staff-3', name: 'Taylor Swift', role: 'Care Coordinator', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Taylor' }
-    ];
+    // No invented team members: only the store's own staff are offered
+    return [];
   };
 
   const formatTimeSlot = (timeStr: string) => {
@@ -645,7 +642,7 @@ function BookingCalendarSection({ products = [], staff = [], slots = [] }: { pro
   
   const getDisplaySlots = () => {
     if (!activeSlot) {
-      return ['09:00', '10:30', '12:00', '13:30', '15:00', '16:30'];
+      return []; // no invented times: only the hours the store has opened for booking
     }
 
     const dateObj = new Date(selectedDate + 'T00:00:00');
@@ -704,6 +701,11 @@ function BookingCalendarSection({ products = [], staff = [], slots = [] }: { pro
   };
 
   const isMerchantConfigMissing = products.length === 0 || staff.length === 0 || slots.length === 0;
+  // The set-up guide is for the merchant, who sees the page inside the site editor. Visitors of the live
+  // site never see it; for them an unfinished booking section is simply not shown.
+  const [insideEditor, setInsideEditor] = useState(false);
+  useEffect(() => { setInsideEditor(window.self !== window.top); }, []);
+  if (isMerchantConfigMissing && !insideEditor) return null;
 
   return (
     <section className="sf-section" style={{ background: 'color-mix(in srgb, var(--sf-text) 1%, transparent)', borderTop: '1px solid color-mix(in srgb, var(--sf-text) 3%, transparent)' }}>
@@ -736,7 +738,7 @@ function BookingCalendarSection({ products = [], staff = [], slots = [] }: { pro
               margin: '0 0 16px 0',
               lineHeight: 1.5
             }}>
-              Your booking calendar is currently running in <strong>Demo Mode</strong> with premium preview fallbacks. To fully launch this booking experience for your clients, please complete the following steps in your Orcayo Merchant Dashboard:
+              Your booking calendar is <strong>not set up yet</strong>, so visitors do not see this section. To launch this booking experience for your clients, please complete the following steps in your Orcayo Merchant Dashboard:
             </p>
             <div style={{
               display: 'flex',

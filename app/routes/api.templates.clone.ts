@@ -4,7 +4,7 @@ import { prisma } from '../lib/database.server';
 import { DEFAULT_THEME } from '../lib/theme';
 import { handlePreflight, jsonWithCors } from '../lib/cors.server';
 import { normalizeThemeLayout } from '../lib/component-tree';
-import { systemHostname } from '../lib/origins';
+import { systemHostname, API_ORIGIN } from '../lib/origins';
 
 export async function action({ request }: { request: Request }) {
   const preflight = handlePreflight(request);
@@ -47,6 +47,22 @@ export async function action({ request }: { request: Request }) {
         console.warn(`[Clone API] Template ${templateId} not found, falling back to default theme.`);
       }
     }
+
+    // The new site carries the merchant's own store name, not the template's sample brand
+    // (visitors saw e.g. "Aura Luxury Coiffure" on a merchant's shop until every label was edited by hand)
+    try {
+      const parsed = JSON.parse(baseTheme);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        let storeName = '';
+        try {
+          const res = await fetch(`${API_ORIGIN}/api/store/${encodeURIComponent(storeId)}`, { signal: AbortSignal.timeout(5000) });
+          const store = res.ok ? (await res.json())?.data : null;
+          storeName = String(store?.businessName || store?.name || '').trim();
+        } catch { /* the page name is used instead */ }
+        parsed.storeName = storeName || title;
+        baseTheme = JSON.stringify(parsed);
+      }
+    } catch { /* a theme that is not JSON is kept as it is */ }
 
     // Generate a unique project-specific slug for the system subdomain
     const baseSlug = (title || 'cloned-site')

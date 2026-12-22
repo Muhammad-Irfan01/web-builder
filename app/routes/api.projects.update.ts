@@ -3,6 +3,7 @@ import { prisma } from '../lib/database.server';
 import { handlePreflight, jsonWithCors } from '../lib/cors.server';
 import { compileSitemap } from '../lib/sitemap.server';
 import { products as productsApi } from '../lib/api';
+import { API_ORIGIN } from '../lib/origins';
 
 export async function action({ request, params }: { request: Request; params: any }) {
   const preflight = handlePreflight(request);
@@ -91,7 +92,8 @@ export async function action({ request, params }: { request: Request; params: an
         }
 
         if (userId) {
-          const backendBase = process.env.VITE_BACKEND_URL || 'http://localhost:3000';
+          // Same backend address as everything else in this app (VITE_API_BASE_URL)
+          const backendBase = API_ORIGIN;
           const tokenRes = await fetch(`${backendBase}/api/auth/internal/generate-site-token`, {
             method: 'POST',
             headers: {

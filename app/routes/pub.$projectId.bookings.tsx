@@ -36,7 +36,8 @@ export async function loader({ request, params }: { request: Request; params: an
 
   try {
     const prodRes = await productsApi.list({ limit: 100 }, apiKey, storeId);
-    productsList = prodRes.data || [];
+    // Only what can actually be booked (services and bookable items), not the whole catalog
+    productsList = (prodRes.data || []).filter((p: any) => p?.bookable === true || String(p?.productType || p?.type || '').toUpperCase() === 'SERVICE');
   } catch {}
 
   try {
@@ -153,11 +154,8 @@ function PublicBookingsContent({ products, initialSlots, staff, storeName, apiKe
         avatar: s.avatar || s.imageUrl || `https://api.dicebear.com/7.x/avataaars/svg?seed=${s.id || s.name}`,
       }));
     }
-    return [
-      { id: 'staff-1', name: 'Alex Rivera', role: 'Senior Stylist & Consultant', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Alex' },
-      { id: 'staff-2', name: 'Jordan Chen', role: 'Therapy & Wellness Specialist', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Jordan' },
-      { id: 'staff-3', name: 'Taylor Swift', role: 'Senior Care Coordinator', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Taylor' }
-    ];
+    // No invented team members: only the store's own staff are offered
+    return [];
   };
 
   const parseTimeToMinutes = (timeStr: string): number => {
@@ -251,15 +249,8 @@ function PublicBookingsContent({ products, initialSlots, staff, storeName, apiKe
       }
     }
 
-    // Default premium slots fallback
-    return [
-      { id: 'slot-1', time: '09:00', display: '09:00 AM' },
-      { id: 'slot-2', time: '10:30', display: '10:30 AM' },
-      { id: 'slot-3', time: '12:00', display: '12:00 PM' },
-      { id: 'slot-4', time: '13:30', display: '01:30 PM' },
-      { id: 'slot-5', time: '15:00', display: '03:00 PM' },
-      { id: 'slot-6', time: '16:30', display: '04:30 PM' },
-    ];
+    // No invented times: only the hours the store has opened for booking
+    return [];
   };
 
   const handleBook = async (e: React.FormEvent) => {
@@ -310,7 +301,7 @@ function PublicBookingsContent({ products, initialSlots, staff, storeName, apiKe
         status: 'PENDING',
         startAt: startIso,
         endAt: endIso,
-        totalAmount: getProductPrice(selectedProduct),
+        totalAmount: Math.round(getProductPrice(selectedProduct) * 100), // minor units (the server uses its own catalog price anyway)
         staffId: selectedStaffId || undefined,
       }, theme?.storeId, apiKey);
 
