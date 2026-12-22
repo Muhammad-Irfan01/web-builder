@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import type { ComponentNode } from '../lib/component-tree';
 import { canHaveChildren, nodeSettingsToStyle } from '../lib/component-tree';
-import { getProductImage, getProductName, getProductPrice, type Product } from '../lib/api';
+import { getProductImage, getProductName, getProductPrice, type Product, formatMoney } from '../lib/api';
 import { useCart, useStorefrontLink } from './StorefrontLayout';
 
 interface RendererData {
@@ -122,7 +122,7 @@ function ProductCard({ product }: { product: Product }) {
         <div className="sf-product-info">
           <div className="sf-product-name">{name}</div>
           <div className="sf-product-footer">
-            <span className="sf-product-price">${price.toFixed(2)}</span>
+            <span className="sf-product-price">{formatMoney(price)}</span>
             <button className="sf-add-btn" onClick={(e) => { e.preventDefault(); addItem(product.id, name, price, img); }}>+ Add</button>
           </div>
         </div>

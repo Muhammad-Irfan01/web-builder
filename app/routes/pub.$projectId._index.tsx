@@ -9,7 +9,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router';
 import type { Route } from '../+types/root';
-import { products as productsApi, teams as teamsApi, bookings as bookingsApi, getProductName, getProductPrice, getProductImage } from '../lib/api';
+import { products as productsApi, teams as teamsApi, bookings as bookingsApi, getProductName, getProductPrice, getProductImage, formatMoney } from '../lib/api';
 import type { Product } from '../lib/api';
 import { StorefrontLayout, useCart, useStorefrontTheme, useStorefrontLink } from '../storefront/StorefrontLayout';
 import { ComponentRenderer } from '../storefront/ComponentRenderer';
@@ -346,7 +346,7 @@ function FeaturedProductsSection({ products, settings }: { products: Product[]; 
                 <div className="sf-product-info">
                   <div className="sf-product-name">{name}</div>
                   <div className="sf-product-footer">
-                    <span className="sf-product-price">${price.toFixed(2)}</span>
+                    <span className="sf-product-price">{formatMoney(price)}</span>
                     <button className="sf-add-btn"
                       onClick={e => { e.preventDefault(); addItem(p.id, name, price, imgUrl); }}>
                       + Add
@@ -1096,7 +1096,7 @@ function BookingCalendarSection({ products = [], staff = [], slots = [] }: { pro
                       )}
                       <div style={{ flex: 1 }}>
                         <div style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--sf-text-primary)' }}>{name}</div>
-                        <div style={{ fontSize: '0.85rem', color: 'var(--sf-accent)', fontWeight: 600 }}>${price.toFixed(2)}</div>
+                        <div style={{ fontSize: '0.85rem', color: 'var(--sf-accent)', fontWeight: 600 }}>{formatMoney(price)}</div>
                       </div>
                     </div>
                   );

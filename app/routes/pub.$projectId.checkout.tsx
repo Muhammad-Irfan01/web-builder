@@ -3,8 +3,8 @@
  */
 import { useState, useEffect } from 'react';
 import type { Route } from '../+types/root';
-import { useCart, StorefrontLayout, useStorefrontTheme } from '../storefront/StorefrontLayout';
-import { checkout as checkoutApi, payments as paymentsApi, orders as ordersApi, setClientStoreId } from '../lib/api';
+import { useCart, useAuth, StorefrontLayout, useStorefrontTheme } from '../storefront/StorefrontLayout';
+import { checkout as checkoutApi, payments as paymentsApi, orders as ordersApi, setClientStoreId, formatMoney } from '../lib/api';
 import type { ShippingRate, Address } from '../lib/api';
 import { resolveProject } from '../lib/project.server';
 import '../storefront/storefront.css';
@@ -43,6 +43,7 @@ function PubCheckoutContent({ storeId, apiKey, whatsappPhone }: { storeId?: stri
     setClientStoreId(storeId);
   }
   const { items: cartItems, subtotal: cartSubtotal, clearCart } = useCart();
+  const { customer } = useAuth();
   const [step, setStep] = useState<'info' | 'payment' | 'success'>('info');
   const [rates, setRates] = useState<ShippingRate[]>([]);
   const [selectedRate, setSelectedRate] = useState<string | null>(null);
@@ -65,7 +66,7 @@ function PubCheckoutContent({ storeId, apiKey, whatsappPhone }: { storeId?: stri
   const [paymentMethod, setPaymentMethod] = useState<'card' | 'pay_later'>('card');
 
   // Split phone states
-  const [phoneCountryCode, setPhoneCountryCode] = useState('+92');
+  const [phoneCountryCode, setPhoneCountryCode] = useState('+966');
   const [phoneAreaCode, setPhoneAreaCode] = useState('');
   const [phoneSubscriber, setPhoneSubscriber] = useState('');
 
@@ -75,7 +76,7 @@ function PubCheckoutContent({ storeId, apiKey, whatsappPhone }: { storeId?: stri
     city: '',
     state: '',
     postalCode: '',
-    country: 'United States',
+    country: '',
     phone: '',
   });
 
@@ -268,10 +269,8 @@ function PubCheckoutContent({ storeId, apiKey, whatsappPhone }: { storeId?: stri
           }
         })
         .catch(() => {
-          setRates([
-            { id: 'std', name: 'Standard Shipping', price: 5.99, estimatedDays: '3-5 days' },
-            { id: 'exp', name: 'Express Delivery', price: 15.00, estimatedDays: '1-2 days' },
-          ]);
+          // The store has no shipping prices set up: nothing is added to the order (never an invented fee)
+          setRates([{ id: 'std', name: 'Standard Delivery', price: 0, estimatedDays: 'Arranged by the store' }]);
           setSelectedRate('std');
         });
     }
@@ -290,7 +289,9 @@ function PubCheckoutContent({ storeId, apiKey, whatsappPhone }: { storeId?: stri
 
       // Tokenize credit card details securely on Stripe's server if card is selected
       if (paymentMethod === 'card') {
-        paymentMethodId = 'pm_card_visa'; // Fallback standard test token if no Stripe elements configured
+        if (!stripeInstance || !cardElementInstance) {
+          throw new Error('Card payment is not available right now. Please choose another payment method.');
+        }
         if (stripeInstance && cardElementInstance) {
           const { paymentMethod: stripeMethod, error: stripeErr } = await stripeInstance.createPaymentMethod({
             type: 'card',
@@ -327,6 +328,11 @@ function PubCheckoutContent({ storeId, apiKey, whatsappPhone }: { storeId?: stri
             productName: i.name,
           })),
           source: 'WEB_STOREFRONT',
+          // Who to deliver to: saved on the order and used for its shipment
+          customerName: address.fullName,
+          customerPhone: address.phone,
+          ...(customer?.email ? { customerEmail: customer.email } : {}),
+          shippingAddress: address,
         };
 
         // Create the POS order directly
@@ -468,6 +474,7 @@ function PubCheckoutContent({ storeId, apiKey, whatsappPhone }: { storeId?: stri
                 <div><label className="sf-label">City</label><input className="sf-input" required value={address.city} onChange={e => setAddress({ ...address, city: e.target.value })} /></div>
                 <div><label className="sf-label">State</label><input className="sf-input" required value={address.state} onChange={e => setAddress({ ...address, state: e.target.value })} /></div>
                 <div><label className="sf-label">Postal Code</label><input className="sf-input" required value={address.postalCode} onChange={e => setAddress({ ...address, postalCode: e.target.value })} /></div>
+                <div><label className="sf-label">Country</label><input className="sf-input" required value={address.country} onChange={e => setAddress({ ...address, country: e.target.value })} /></div>
                 <div style={{ gridColumn: 'span 2' }}>
                   <label className="sf-label">Phone Number (WhatsApp)</label>
                   <div style={{ display: 'grid', gridTemplateColumns: '120px 100px 1fr', gap: '8px' }}>
@@ -477,6 +484,12 @@ function PubCheckoutContent({ storeId, apiKey, whatsappPhone }: { storeId?: stri
                       onChange={e => setPhoneCountryCode(e.target.value)}
                       style={{ height: '42px', padding: '0 8px', background: 'transparent', border: '1px solid color-mix(in srgb, var(--sf-text) 12%, transparent)', color: 'inherit' }}
                     >
+                      <option value="+966">+966 (SA)</option>
+                      <option value="+973">+973 (BH)</option>
+                      <option value="+965">+965 (KW)</option>
+                      <option value="+968">+968 (OM)</option>
+                      <option value="+974">+974 (QA)</option>
+                      <option value="+20">+20 (EG)</option>
                       <option value="+92">+92 (PK)</option>
                       <option value="+1">+1 (US/CA)</option>
                       <option value="+44">+44 (UK)</option>
@@ -511,7 +524,7 @@ function PubCheckoutContent({ storeId, apiKey, whatsappPhone }: { storeId?: stri
                         <div style={{ fontWeight: 600 }}>{r.name}</div>
                         <div style={{ fontSize: '0.8rem', color: 'var(--sf-text-muted)' }}>{r.estimatedDays}</div>
                       </div>
-                      <div style={{ fontWeight: 700 }}>${r.price.toFixed(2)}</div>
+                      <div style={{ fontWeight: 700 }}>{formatMoney(r.price)}</div>
                     </label>
                   ))}
                 </div>
@@ -592,15 +605,7 @@ function PubCheckoutContent({ storeId, apiKey, whatsappPhone }: { storeId?: stri
                     </div>
                   ) : (
                     <div style={{ padding: '24px', borderRadius: '16px', background: 'color-mix(in srgb, var(--sf-text) 3%, transparent)', border: '1px solid color-mix(in srgb, var(--sf-text) 10%, transparent)' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '20px' }}>
-                        <span style={{ fontWeight: 600 }}>Credit / Debit Card (Mock Mode)</span>
-                        <span>💳</span>
-                      </div>
-                      <input className="sf-input" placeholder="Card Number" value="4242 4242 4242 4242" readOnly />
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                        <input className="sf-input" placeholder="MM/YY" value="12/26" readOnly />
-                        <input className="sf-input" placeholder="CVC" value="123" readOnly />
-                      </div>
+                      Card payment is not set up for this store yet. Please choose another payment method.
                     </div>
                   )
                 ) : (
@@ -615,8 +620,8 @@ function PubCheckoutContent({ storeId, apiKey, whatsappPhone }: { storeId?: stri
 
                 <div style={{ display: 'flex', gap: '12px' }}>
                   <button className="sf-btn-outline" style={{ flex: 1 }} onClick={() => setStep('info')}>Back</button>
-                  <button className="sf-btn-primary" style={{ flex: 2, justifyContent: 'center' }} onClick={handlePay} disabled={isProcessing}>
-                    {isProcessing ? 'Processing...' : paymentMethod === 'pay_later' ? 'Place Order (Pay Later)' : `Pay $${total.toFixed(2)}`}
+                  <button className="sf-btn-primary" style={{ flex: 2, justifyContent: 'center' }} onClick={handlePay} disabled={isProcessing || (paymentMethod === 'card' && !stripeConfig?.publishableKey)}>
+                    {isProcessing ? 'Processing...' : paymentMethod === 'pay_later' ? 'Place Order (Pay Later)' : `Pay ${formatMoney(total)}`}
                   </button>
                 </div>
               </div>
@@ -635,19 +640,19 @@ function PubCheckoutContent({ storeId, apiKey, whatsappPhone }: { storeId?: stri
                   <div style={{ fontWeight: 600, fontSize: '0.85rem' }}>{item.name}</div>
                   <div style={{ fontSize: '0.75rem', color: 'var(--sf-text-muted)' }}>Qty: {item.quantity}</div>
                 </div>
-                <div style={{ fontWeight: 600 }}>${(item.price * item.quantity).toFixed(2)}</div>
+                <div style={{ fontWeight: 600 }}>{formatMoney((item.price * item.quantity))}</div>
               </div>
             ))}
           </div>
           <div style={{ borderTop: '1px solid color-mix(in srgb, var(--sf-text) 8%, transparent)', paddingTop: '16px', marginTop: '16px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-              <span style={{ color: 'var(--sf-text-muted)' }}>Subtotal</span><span>${subtotal.toFixed(2)}</span>
+              <span style={{ color: 'var(--sf-text-muted)' }}>Subtotal</span><span>{formatMoney(subtotal)}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-              <span style={{ color: 'var(--sf-text-muted)' }}>Shipping</span><span>${shippingPrice.toFixed(2)}</span>
+              <span style={{ color: 'var(--sf-text-muted)' }}>Shipping</span><span>{formatMoney(shippingPrice)}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.2rem', fontWeight: 800, color: 'var(--sf-primary)' }}>
-              <span>Total</span><span>${total.toFixed(2)}</span>
+              <span>Total</span><span>{formatMoney(total)}</span>
             </div>
           </div>
         </div>

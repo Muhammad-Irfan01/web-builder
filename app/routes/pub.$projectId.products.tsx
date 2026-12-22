@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { useParams, Link } from 'react-router';
 import type { Route } from '../+types/root';
-import { products as productsApi, getProductName, getProductPrice, getProductImage } from '../lib/api';
+import { products as productsApi, getProductName, getProductPrice, getProductImage, formatMoney } from '../lib/api';
 import type { Product } from '../lib/api';
 import { StorefrontLayout, useCart, useStorefrontTheme, useStorefrontLink } from '../storefront/StorefrontLayout';
 import { resolveProject } from '../lib/project.server';
@@ -103,7 +103,7 @@ function PubProductsContent({
                       <div className="sf-product-desc">{p.description?.slice(0, 80)}{p.description && p.description.length > 80 ? '…' : ''}</div>
                       <div className="sf-product-footer">
                         <div>
-                          <span className="sf-product-price">${price.toFixed(2)}</span>
+                          <span className="sf-product-price">{formatMoney(price)}</span>
                         </div>
                         <button className="sf-add-btn"
                           onClick={e => { e.preventDefault(); addItem(p.id, name, price, imgUrl); }}>

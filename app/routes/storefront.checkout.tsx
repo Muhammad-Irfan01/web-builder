@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import type { Route } from '../+types/root';
-import { useCart, StorefrontLayout, useStorefrontTheme } from '../storefront/StorefrontLayout';
-import { checkout as checkoutApi, payments as paymentsApi, orders as ordersApi, setClientStoreId } from '../lib/api';
+import { useCart, useAuth, StorefrontLayout, useStorefrontTheme } from '../storefront/StorefrontLayout';
+import { checkout as checkoutApi, payments as paymentsApi, orders as ordersApi, setClientStoreId, formatMoney } from '../lib/api';
 import type { ShippingRate, Address } from '../lib/api';
 import '../storefront/storefront.css';
 
@@ -40,6 +40,7 @@ function CheckoutContent({ storeId, apiKey, whatsappPhone }: { storeId?: string;
     setClientStoreId(storeId);
   }
   const { items: cartItems, subtotal: cartSubtotal, clearCart } = useCart();
+  const { customer } = useAuth();
   const navigate = useNavigate();
   const [step, setStep] = useState<'info' | 'payment' | 'success'>('info');
   const [rates, setRates] = useState<ShippingRate[]>([]);
@@ -63,7 +64,7 @@ function CheckoutContent({ storeId, apiKey, whatsappPhone }: { storeId?: string;
   const [paymentMethod, setPaymentMethod] = useState<'card' | 'pay_later'>('card');
 
   // Split phone states
-  const [phoneCountryCode, setPhoneCountryCode] = useState('+92');
+  const [phoneCountryCode, setPhoneCountryCode] = useState('+966');
   const [phoneAreaCode, setPhoneAreaCode] = useState('');
   const [phoneSubscriber, setPhoneSubscriber] = useState('');
 
@@ -73,7 +74,7 @@ function CheckoutContent({ storeId, apiKey, whatsappPhone }: { storeId?: string;
     city: '',
     state: '',
     postalCode: '',
-    country: 'United States',
+    country: '',
     phone: '',
   });
 
@@ -267,12 +268,8 @@ function CheckoutContent({ storeId, apiKey, whatsappPhone }: { storeId?: string;
           }
         })
         .catch(() => {
-          // Fallback mock rates if API fails or returns invalid format
-          const mockRates = [
-            { id: 'std', name: 'Standard Shipping', price: 5.99, estimatedDays: '3-5 days' },
-            { id: 'exp', name: 'Express Delivery', price: 15.00, estimatedDays: '1-2 days' }
-          ];
-          setRates(mockRates);
+          // The store has no shipping prices set up: nothing is added to the order (never an invented fee)
+          setRates([{ id: 'std', name: 'Standard Delivery', price: 0, estimatedDays: 'Arranged by the store' }]);
           setSelectedRate('std');
         });
     }
@@ -296,7 +293,9 @@ function CheckoutContent({ storeId, apiKey, whatsappPhone }: { storeId?: string;
 
       // Tokenize credit card details securely on Stripe's server if card is selected
       if (paymentMethod === 'card') {
-        paymentMethodId = 'pm_card_visa'; // Fallback
+        if (!stripeInstance || !cardElementInstance) {
+          throw new Error('Card payment is not available right now. Please choose another payment method.');
+        }
         if (stripeInstance && cardElementInstance) {
           const { paymentMethod: stripeMethod, error: stripeErr } = await stripeInstance.createPaymentMethod({
             type: 'card',
@@ -333,6 +332,11 @@ function CheckoutContent({ storeId, apiKey, whatsappPhone }: { storeId?: string;
             productName: i.name,
           })),
           source: 'WEB_STOREFRONT',
+          // Who to deliver to: saved on the order and used for its shipment
+          customerName: address.fullName,
+          customerPhone: address.phone,
+          ...(customer?.email ? { customerEmail: customer.email } : {}),
+          shippingAddress: address,
         };
 
         // Create the POS order directly
@@ -490,6 +494,10 @@ function CheckoutContent({ storeId, apiKey, whatsappPhone }: { storeId?: string;
                   <label className="sf-label">Postal Code</label>
                   <input className="sf-input" required value={address.postalCode} onChange={e => setAddress({...address, postalCode: e.target.value})} />
                 </div>
+                <div>
+                  <label className="sf-label">Country</label>
+                  <input className="sf-input" required value={address.country} onChange={e => setAddress({...address, country: e.target.value})} />
+                </div>
                 <div style={{ gridColumn: 'span 2' }}>
                   <label className="sf-label">Phone Number (WhatsApp)</label>
                   <div style={{ display: 'grid', gridTemplateColumns: '120px 100px 1fr', gap: '8px' }}>
@@ -499,6 +507,12 @@ function CheckoutContent({ storeId, apiKey, whatsappPhone }: { storeId?: string;
                       onChange={e => setPhoneCountryCode(e.target.value)}
                       style={{ height: '42px', padding: '0 8px', background: 'transparent', border: '1px solid color-mix(in srgb, var(--sf-text) 12%, transparent)', color: 'inherit' }}
                     >
+                      <option value="+966">+966 (SA)</option>
+                      <option value="+973">+973 (BH)</option>
+                      <option value="+965">+965 (KW)</option>
+                      <option value="+968">+968 (OM)</option>
+                      <option value="+974">+974 (QA)</option>
+                      <option value="+20">+20 (EG)</option>
                       <option value="+92">+92 (PK)</option>
                       <option value="+1">+1 (US/CA)</option>
                       <option value="+44">+44 (UK)</option>
@@ -538,7 +552,7 @@ function CheckoutContent({ storeId, apiKey, whatsappPhone }: { storeId?: string;
                           <div style={{ fontWeight: 600 }}>{r.name}</div>
                           <div style={{ fontSize: '0.8rem', color: 'var(--sf-text-muted)' }}>{r.estimatedDays}</div>
                         </div>
-                        <div style={{ fontWeight: 700 }}>${r.price.toFixed(2)}</div>
+                        <div style={{ fontWeight: 700 }}>{formatMoney(r.price)}</div>
                       </label>
                     ))}
                   </div>
@@ -624,15 +638,7 @@ function CheckoutContent({ storeId, apiKey, whatsappPhone }: { storeId?: string;
                     </div>
                   ) : (
                     <div style={{ padding: '24px', borderRadius: '16px', background: 'color-mix(in srgb, var(--sf-text) 3%, transparent)', border: '1px solid color-mix(in srgb, var(--sf-text) 10%, transparent)' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '20px' }}>
-                        <span style={{ fontWeight: 600 }}>Credit / Debit Card (Mock Mode)</span>
-                        <span>💳</span>
-                      </div>
-                      <input className="sf-input" placeholder="Card Number" value="4242 4242 4242 4242" readOnly />
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                        <input className="sf-input" placeholder="MM/YY" value="12/26" readOnly />
-                        <input className="sf-input" placeholder="CVC" value="123" readOnly />
-                      </div>
+                      Card payment is not set up for this store yet. Please choose another payment method.
                     </div>
                   )
                 ) : (
@@ -647,8 +653,8 @@ function CheckoutContent({ storeId, apiKey, whatsappPhone }: { storeId?: string;
 
                 <div style={{ display: 'flex', gap: '12px' }}>
                   <button className="sf-btn-outline" style={{ flex: 1 }} onClick={() => setStep('info')}>Back</button>
-                  <button className="sf-btn-primary" style={{ flex: 2, justifyContent: 'center' }} onClick={handlePay} disabled={isProcessing}>
-                    {isProcessing ? 'Processing...' : paymentMethod === 'pay_later' ? 'Place Order (Pay Later)' : `Pay $${total.toFixed(2)}`}
+                  <button className="sf-btn-primary" style={{ flex: 2, justifyContent: 'center' }} onClick={handlePay} disabled={isProcessing || (paymentMethod === 'card' && !stripeConfig?.publishableKey)}>
+                    {isProcessing ? 'Processing...' : paymentMethod === 'pay_later' ? 'Place Order (Pay Later)' : `Pay ${formatMoney(total)}`}
                   </button>
                 </div>
               </div>
@@ -670,7 +676,7 @@ function CheckoutContent({ storeId, apiKey, whatsappPhone }: { storeId?: string;
                   <div style={{ fontSize: '0.85rem', fontWeight: 600 }} className="truncate">{item.name}</div>
                   <div style={{ fontSize: '0.75rem', color: 'var(--sf-text-muted)' }}>Qty: {item.quantity}</div>
                 </div>
-                <div style={{ fontWeight: 600 }}>${(item.price * item.quantity).toFixed(2)}</div>
+                <div style={{ fontWeight: 600 }}>{formatMoney((item.price * item.quantity))}</div>
               </div>
             ))}
           </div>
@@ -678,15 +684,15 @@ function CheckoutContent({ storeId, apiKey, whatsappPhone }: { storeId?: string;
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', paddingTop: '20px', borderTop: '1px solid color-mix(in srgb, var(--sf-text) 8%, transparent)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
               <span style={{ color: 'var(--sf-text-muted)' }}>Subtotal</span>
-              <span>${subtotal.toFixed(2)}</span>
+              <span>{formatMoney(subtotal)}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
               <span style={{ color: 'var(--sf-text-muted)' }}>Shipping</span>
-              <span>${shippingPrice.toFixed(2)}</span>
+              <span>{formatMoney(shippingPrice)}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.2rem', fontWeight: 800, marginTop: '12px', color: 'var(--sf-primary)' }}>
               <span>Total</span>
-              <span>${total.toFixed(2)}</span>
+              <span>{formatMoney(total)}</span>
             </div>
           </div>
         </div>

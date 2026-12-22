@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useLoaderData } from 'react-router';
 import type { Route } from '../+types/root';
 import { StorefrontLayout } from '../storefront/StorefrontLayout';
-import { orders as ordersApi, payments as paymentsApi } from '../lib/api';
+import { orders as ordersApi, payments as paymentsApi, formatMoney } from '../lib/api';
 import '../storefront/storefront.css';
 import { resolveProject } from '../lib/project.server';
 import { API_ORIGIN } from '../lib/origins';
@@ -122,7 +122,10 @@ function OrderConfirmationContent() {
     setStatusMessage(null);
 
     try {
-      let paymentMethodId = 'pm_card_visa'; // fallback test card
+      if (!stripeInstance || !cardElementInstance) {
+        throw new Error('Card payment is not available right now. Please contact the store.');
+      }
+      let paymentMethodId = '';
 
       if (stripeInstance && cardElementInstance) {
         const { paymentMethod: stripeMethod, error: stripeErr } = await stripeInstance.createPaymentMethod({
@@ -279,7 +282,7 @@ function OrderConfirmationContent() {
                 <div style={{ fontSize: '0.8rem', color: 'var(--sf-text-muted)' }}>Qty: {item.quantity}</div>
               </div>
               <div style={{ fontWeight: 700, fontSize: '1rem' }}>
-                ${((item.sellPrice / 100) * item.quantity).toFixed(2)}
+                {formatMoney(((item.sellPrice / 100) * item.quantity))}
               </div>
             </div>
           ))}
@@ -289,23 +292,23 @@ function OrderConfirmationContent() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '20px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem' }}>
             <span style={{ color: 'var(--sf-text-muted)' }}>Subtotal</span>
-            <span>${displaySubtotal.toFixed(2)}</span>
+            <span>{formatMoney(displaySubtotal)}</span>
           </div>
           {displayShipping > 0 && (
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem' }}>
               <span style={{ color: 'var(--sf-text-muted)' }}>Shipping</span>
-              <span>${displayShipping.toFixed(2)}</span>
+              <span>{formatMoney(displayShipping)}</span>
             </div>
           )}
           {displayDiscount > 0 && (
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', color: '#4ade80' }}>
               <span style={{ color: 'var(--sf-text-muted)' }}>Discount</span>
-              <span>-${displayDiscount.toFixed(2)}</span>
+              <span>-{formatMoney(displayDiscount)}</span>
             </div>
           )}
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.3rem', fontWeight: 800, marginTop: '8px', color: 'var(--sf-primary)' }}>
             <span>Total Amount</span>
-            <span>${displayTotal.toFixed(2)}</span>
+            <span>{formatMoney(displayTotal)}</span>
           </div>
         </div>
       </div>
@@ -343,7 +346,7 @@ function OrderConfirmationContent() {
               className="sf-btn-primary" 
               style={{ width: '100%', marginTop: '12px', padding: '18px 32px', borderRadius: '14px', fontWeight: 800, fontSize: '1.1rem', justifyContent: 'center', background: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)', boxShadow: '0 8px 24px rgba(99,102,241,0.4)' }}
             >
-              {isProcessing ? '⚡ Authorizing Card & Processing...' : `💳 Pay $${displayTotal.toFixed(2)} Now`}
+              {isProcessing ? '⚡ Authorizing Card & Processing...' : `💳 Pay ${formatMoney(displayTotal)} Now`}
             </button>
           </div>
         </div>

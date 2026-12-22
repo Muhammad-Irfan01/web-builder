@@ -6,7 +6,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router';
 import type { Route } from '../+types/root';
-import { products as productsApi, teams as teamsApi, bookings as bookingsApi, getProductName, getProductPrice, getProductImage } from '../lib/api';
+import { products as productsApi, teams as teamsApi, bookings as bookingsApi, getProductName, getProductPrice, getProductImage, formatMoney, getProductComparePrice } from '../lib/api';
 import type { Product } from '../lib/api';
 import { StorefrontLayout, useCart, useStorefrontTheme, useStorefrontLink } from '../storefront/StorefrontLayout';
 import { ComponentRenderer } from '../storefront/ComponentRenderer';
@@ -420,7 +420,7 @@ export function ProductCard({ product }: { product: Product }) {
   const getLink = useStorefrontLink();
   const displayName = getProductName(product);
   const displayPrice = getProductPrice(product);
-  const comparePrice = +(product.compareAtPrice ?? (product.variants?.[0] as any)?.compareAtPrice ?? 0);
+  const comparePrice = getProductComparePrice(product);
   const imgUrl = getProductImage(product);
   return (
     <div className="sf-product-card">
@@ -438,9 +438,9 @@ export function ProductCard({ product }: { product: Product }) {
           <div className="sf-product-desc">{product.description?.slice(0, 80)}{product.description && product.description.length > 80 ? '…' : ''}</div>
           <div className="sf-product-footer">
             <div>
-              <span className="sf-product-price">${displayPrice.toFixed(2)}</span>
+              <span className="sf-product-price">{formatMoney(displayPrice)}</span>
               {comparePrice > 0 && comparePrice > displayPrice && (
-                <span className="sf-product-compare">${comparePrice.toFixed(2)}</span>
+                <span className="sf-product-compare">{formatMoney(comparePrice)}</span>
               )}
             </div>
             <button
@@ -857,7 +857,7 @@ function BookingCalendarSection({ products = [], staff = [], slots = [] }: { pro
                       )}
                       <div style={{ flex: 1 }}>
                         <div style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--sf-text-primary)' }}>{name}</div>
-                        <div style={{ fontSize: '0.85rem', color: 'var(--sf-accent)', fontWeight: 600 }}>${price.toFixed(2)}</div>
+                        <div style={{ fontSize: '0.85rem', color: 'var(--sf-accent)', fontWeight: 600 }}>{formatMoney(price)}</div>
                       </div>
                     </div>
                   );

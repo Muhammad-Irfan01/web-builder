@@ -8,18 +8,16 @@ export default function OrderHistory() {
   const { customer, logout, isLoading: authLoading } = useAuth();
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     if (customer) {
-      ordersApi.list()
+      ordersApi.list(customer.id)
         .then(data => setOrders(data))
         .catch(err => {
           console.error('[Orders] Fetch error:', err);
-          // Mock data for demo
-          setOrders([
-            { id: 'ORD-12345', status: 'Delivered', total: 125.50, createdAt: new Date().toISOString(), items: [], shippingAddress: {} as any },
-            { id: 'ORD-67890', status: 'Processing', total: 89.00, createdAt: new Date().toISOString(), items: [], shippingAddress: {} as any },
-          ]);
+          setOrders([]);
+          setLoadError(true);
         })
         .finally(() => setIsLoading(false));
     }
@@ -50,6 +48,10 @@ export default function OrderHistory() {
                    <div className="sf-skeleton" style={{ height: '80px' }} />
                    <div className="sf-skeleton" style={{ height: '80px' }} />
                 </div>
+              ) : loadError ? (
+                <div style={{ textAlign: 'center', padding: '40px 0', color: 'var(--sf-text-muted)' }}>
+                  <p>We could not load your orders right now. Please try again in a moment.</p>
+                </div>
               ) : orders.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '40px 0', color: 'var(--sf-text-muted)' }}>
                   <p>You haven't placed any orders yet.</p>
@@ -63,11 +65,11 @@ export default function OrderHistory() {
                       padding: '20px', borderRadius: '12px', background: 'color-mix(in srgb, var(--sf-text) 3%, transparent)', border: '1px solid color-mix(in srgb, var(--sf-text) 10%, transparent)' 
                     }}>
                       <div>
-                        <div style={{ fontWeight: 700, marginBottom: '4px' }}>Order #{order.id}</div>
+                        <div style={{ fontWeight: 700, marginBottom: '4px' }}>Order #{order.orderNumber || order.id}</div>
                         <div style={{ fontSize: '0.8rem', color: 'var(--sf-text-muted)' }}>Placed on {new Date(order.createdAt).toLocaleDateString()}</div>
                       </div>
                       <div style={{ textAlign: 'right' }}>
-                        <div style={{ fontWeight: 800, color: 'var(--sf-primary)', marginBottom: '4px' }}>${order.total.toFixed(2)}</div>
+                        <div style={{ fontWeight: 800, color: 'var(--sf-primary)', marginBottom: '4px' }}>{(Number(order.total) / 100).toFixed(2)}{order.currency ? ` ${order.currency}` : ''}</div>
                         <div style={{ 
                           fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', 
                           padding: '3px 10px', borderRadius: '99px', background: 'rgba(52,211,153,0.1)', color: '#34d399', display: 'inline-block' 

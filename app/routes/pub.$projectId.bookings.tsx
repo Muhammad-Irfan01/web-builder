@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import type { Route } from '../+types/root';
 import { StorefrontLayout, useStorefrontTheme } from '../storefront/StorefrontLayout';
-import { products as productsApi, bookings as bookingsApi, teams as teamsApi, getProductName, getProductPrice, getProductImage } from '../lib/api';
+import { products as productsApi, bookings as bookingsApi, teams as teamsApi, getProductName, getProductPrice, getProductImage, formatMoney } from '../lib/api';
 import type { Product, BookingSlot } from '../lib/api';
 import { resolveProject } from '../lib/project.server';
 import '../storefront/storefront.css';
@@ -386,7 +386,7 @@ function PublicBookingsContent({ products, initialSlots, staff, storeName, apiKe
                             {getProductName(p)}
                           </h3>
                           <span style={{ fontSize: '0.9rem', color: 'var(--sf-accent)', fontWeight: 600 }}>
-                            ${getProductPrice(p).toFixed(2)}
+                            {formatMoney(getProductPrice(p))}
                           </span>
                         </div>
                       </div>
@@ -618,7 +618,7 @@ function PublicBookingsContent({ products, initialSlots, staff, storeName, apiKe
                     fontWeight: '700',
                   }}
                 >
-                  {loading ? 'Scheduling Reservation...' : `Confirm Booking for $${(selectedProduct ? getProductPrice(selectedProduct) : 0).toFixed(2)}`}
+                  {loading ? 'Scheduling Reservation...' : `Confirm Booking for ${formatMoney((selectedProduct ? getProductPrice(selectedProduct) : 0))}`}
                 </button>
               </form>
             </div>

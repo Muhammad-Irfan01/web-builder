@@ -24,15 +24,8 @@ function ContactPageContent({ storeName }: { storeName: string }) {
     storeApi.getDetails()
       .then(res => setStore(res.data))
       .catch(() => {
-        // Fallback mock
-        setStore({
-          id: 'default',
-          name: 'Orcayo Store',
-          email: 'hello@orcayo.com',
-          phone: '+1 (555) 123-4567',
-          address: '123 Commerce St, Digital City, 90210',
-          description: 'A premier shopping destination powered by Orcayo.'
-        });
+        // No invented contact details: just the store's name
+        setStore({ id: '', name: storeName, email: '' });
       })
       .finally(() => setLoading(false));
   }, []);

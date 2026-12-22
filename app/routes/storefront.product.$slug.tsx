@@ -6,7 +6,7 @@
 import { useState } from 'react';
 import { useLocation, Link } from 'react-router';
 import type { Route } from '../+types/root';
-import { products as productsApi, getProductName, getProductPrice, getProductImage, getProductImages } from '../lib/api';
+import { products as productsApi, getProductName, getProductPrice, getProductImage, getProductImages, formatMoney, toMajor, getProductComparePrice } from '../lib/api';
 import type { Product } from '../lib/api';
 import { StorefrontLayout, useCart, useStorefrontLink, useStorefrontTheme } from '../storefront/StorefrontLayout';
 import '../storefront/storefront.css';
@@ -64,7 +64,9 @@ function ProductDetailContent({ product }: { product: Product }) {
   const mainImage = images[activeImg] || '';
   const displayName = getProductName(product);
   const basePrice = getProductPrice(product);
-  const price = product.variants?.find(v => v.id === selectedVariant)?.price ?? basePrice;
+  const chosenVariant: any = product.variants?.find(v => v.id === selectedVariant);
+  const price = chosenVariant?.price != null ? toMajor(chosenVariant.price) : basePrice;
+  const comparePrice = chosenVariant?.compareAtPrice != null ? toMajor(chosenVariant.compareAtPrice) : getProductComparePrice(product);
 
   const handleAddToCart = async () => {
     for (let i = 0; i < qty; i++) {
@@ -134,13 +136,13 @@ function ProductDetailContent({ product }: { product: Product }) {
           </div>
 
           <div className="sf-product-pricing">
-            <span className="sf-price-main">${(+(price??0)).toFixed(2)}</span>
-            {product.compareAtPrice && (
-              <span className="sf-price-compare">${(+((product as any)?.compareAtPrice??0)).toFixed(2)}</span>
+            <span className="sf-price-main">{formatMoney((+(price??0)))}</span>
+            {comparePrice > price && (
+              <span className="sf-price-compare">{formatMoney(comparePrice)}</span>
             )}
-            {product.compareAtPrice && (
+            {comparePrice > price && (
               <span style={{ background: 'rgba(52,211,153,0.15)', color: '#34d399', fontSize: '0.75rem', fontWeight: 700, padding: '3px 10px', borderRadius: '99px' }}>
-                Save ${(product.compareAtPrice - price).toFixed(2)}
+                Save {formatMoney(comparePrice - price)}
               </span>
             )}
           </div>

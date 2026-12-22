@@ -57,16 +57,27 @@ function safeStorageRemove(key: string): void {
   } catch {}
 }
 
+// A shopper's login belongs to one store. Several stores can share this origin (/pub/<site>), so the token is
+// kept per store: a login at one store is never sent to another.
+function customerTokenKey(): string | null {
+  const storeId = getClientStoreId();
+  return storeId ? `orcayo_customer_token:${storeId}` : null;
+}
+
 export function getCustomerToken(): string | null {
-  return safeStorageGet('orcayo_customer_token');
+  const key = customerTokenKey();
+  return key ? safeStorageGet(key) : null;
 }
 
 export function setCustomerToken(token: string): void {
-  safeStorageSet('orcayo_customer_token', token);
+  const key = customerTokenKey();
+  if (key) safeStorageSet(key, token);
 }
 
 export function clearCustomerToken(): void {
-  safeStorageRemove('orcayo_customer_token');
+  const key = customerTokenKey();
+  if (key) safeStorageRemove(key);
+  safeStorageRemove('orcayo_customer_token'); // key used by older versions
 }
 
 export function getSessionId(): string | null {
@@ -96,6 +107,28 @@ export function setClientStoreId(id: string): void {
 
 export function getClientStoreId(): string | null {
   return _activeStoreId;
+}
+
+// ── Money ─────────────────────────────────────────────────────────────────
+// The backend keeps every amount in minor units (2500 = 25.00), like the dashboard and the POS.
+// The storefront works in major units and converts where data comes in (toMajor) and where an order goes out.
+export function toMajor(minor: unknown): number {
+  const n = Number(minor);
+  return Number.isFinite(n) ? n / 100 : 0;
+}
+
+// The store's own currency (set by StorefrontLayout from the store profile); never a fixed "$".
+let _storeCurrency = '';
+export function setStoreCurrency(code: string | null | undefined): void {
+  _storeCurrency = typeof code === 'string' ? code.trim().toUpperCase().slice(0, 5) : '';
+}
+export function getStoreCurrency(): string {
+  return _storeCurrency;
+}
+export function formatMoney(amount: unknown): string {
+  const n = Number(amount);
+  const value = (Number.isFinite(n) ? n : 0).toFixed(2);
+  return _storeCurrency ? `${_storeCurrency} ${value}` : value;
 }
 
 // ── Base fetcher ──────────────────────────────────────────────────────────
@@ -175,18 +208,16 @@ export interface Customer {
   id: string; email: string; firstName: string; lastName: string; phone?: string;
 }
 
+// Shoppers have their own accounts (customers/auth), separate from merchant and staff logins (auth/*).
 export const auth = {
   signup: (data: { email: string; password: string; firstName: string; lastName: string }) =>
-    request<AuthPayload>('/api/auth/signup', { method: 'POST', body: JSON.stringify(data) }),
+    request<AuthPayload>('/api/customers/auth/signup', { method: 'POST', body: JSON.stringify(data) }),
 
   signin: (data: { email: string; password: string }) =>
-    request<AuthPayload>('/api/auth/signin', { method: 'POST', body: JSON.stringify(data) }),
+    request<AuthPayload>('/api/customers/auth/signin', { method: 'POST', body: JSON.stringify(data) }),
 
   profile: (token: string) =>
-    request<Customer>('/api/auth/profile', {}, token),
-
-  logout: () =>
-    request<void>('/api/auth/logout', { method: 'POST' }),
+    request<Customer>('/api/customers/auth/me', {}, token),
 };
 
 // ── Products Service ──────────────────────────────────────────────────────
@@ -227,12 +258,17 @@ export function getProductName(p: Product): string {
 
 /** Get the display price from a product (flat price or first variant price) */
 export function getProductPrice(p: Product): number {
-  if (typeof p.price === 'number' && p.price > 0) return p.price;
+  if (typeof p.price === 'number' && p.price > 0) return toMajor(p.price);
   const variantPrice = p.variants?.[0]?.price;
-  if (typeof variantPrice === 'number') return variantPrice;
+  if (typeof variantPrice === 'number') return toMajor(variantPrice);
   // Try parsing string price
   const raw = (p as any).price ?? (p as any).variants?.[0]?.price;
-  return +(raw ?? 0);
+  return toMajor(raw);
+}
+
+/** "Was" price of a product (0 when there is none), in major units like getProductPrice. */
+export function getProductComparePrice(p: Product): number {
+  return toMajor((p as any)?.compareAtPrice ?? (p as any)?.variants?.[0]?.compareAtPrice);
 }
 
 /** Get the display image URL from a product (handles raw strings, or objects with src) */
@@ -302,8 +338,9 @@ export interface CheckoutSession { sessionId: string; total: number; currency: s
 export interface ShippingRate { id: string; name: string; price: number; estimatedDays: string; }
 
 export const checkout = {
-  getRates: (cartId: string) =>
-    request<ShippingRate[]>(`/api/shipments?cartId=${cartId}`),
+  // There is no shipping-price service yet (stores arrange delivery themselves), so no request is made:
+  // the old call asked the shipments list for "rates", which is not a storefront route.
+  getRates: async (_cartId: string): Promise<ShippingRate[]> => [],
 
   initiate: (data: { cartId: string; shippingRateId: string; shippingAddress: Address }) =>
     request<CheckoutSession>('/api/checkout/initiate', { method: 'POST', body: JSON.stringify(data) }),
@@ -354,7 +391,11 @@ export interface Order {
 
 export const orders = {
   get:  (orderId: string)   => request<Order>(`/api/orders/${orderId}`),
-  list: ()                  => request<Order[]>('/api/orders'),
+  /** The signed-in shopper's own orders (the server refuses any other customer id). */
+  list: async (customerId: string): Promise<Order[]> => {
+    const r = await request<any>(`/api/orders/customer/${encodeURIComponent(customerId)}`);
+    return Array.isArray(r) ? r : Array.isArray(r?.data) ? r.data : Array.isArray(r?.orders) ? r.orders : [];
+  },
   create: (data: object)    => request<any>('/api/orders', { method: 'POST', body: JSON.stringify(data) }),
   pay: (orderId: string, data: { paymentMethod: string; paymentMethodId?: string; returnUrl?: string; customerPhone?: string }) =>
     request<any>(`/api/orders/${orderId}/payment`, { method: 'POST', body: JSON.stringify(data) }),
@@ -427,10 +468,17 @@ export interface StoreDetails {
   phone?: string;
   address?: string;
   description?: string;
+  preferredCurrency?: string;
+  currency?: string;
 }
 
 export const store = {
-  getDetails: () => request<{ success: boolean; data: StoreDetails }>('/api/store/me'), // Use special "me" alias or header-based lookup
+  /** Public profile of the store this storefront belongs to (name, contact details, currency). */
+  getDetails: () => {
+    const storeId = getClientStoreId();
+    if (!storeId) return Promise.reject(new ApiError(400, 'No store selected'));
+    return request<{ success: boolean; data: StoreDetails }>(`/api/store/${encodeURIComponent(storeId)}`);
+  },
 };
 
 // ── Bookings Service ──────────────────────────────────────────────────────

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useParams, useLocation, Link } from 'react-router';
 import type { Route } from '../+types/root';
-import { products as productsApi, getProductName, getProductPrice, getProductImage, getProductImages } from '../lib/api';
+import { products as productsApi, getProductName, getProductPrice, getProductImage, getProductImages, formatMoney, toMajor, getProductComparePrice } from '../lib/api';
 import type { Product } from '../lib/api';
 import { StorefrontLayout, useCart, useStorefrontLink, useStorefrontTheme } from '../storefront/StorefrontLayout';
 import { resolveProject } from '../lib/project.server';
@@ -39,7 +39,9 @@ function ProductDetailContent({ product }: { product: Product }) {
   const mainImage = images[activeImg] || '';
   const displayName = getProductName(product);
   const basePrice = getProductPrice(product);
-  const price = product.variants?.find((v: any) => v.id === selectedVariant)?.price ?? basePrice;
+  const chosenVariant = product.variants?.find((v: any) => v.id === selectedVariant);
+  const price = chosenVariant?.price != null ? toMajor(chosenVariant.price) : basePrice;
+  const comparePrice = chosenVariant?.compareAtPrice != null ? toMajor(chosenVariant.compareAtPrice) : getProductComparePrice(product);
 
   const handleAddToCart = async () => {
     for (let i = 0; i < qty; i++) {
@@ -86,8 +88,8 @@ function ProductDetailContent({ product }: { product: Product }) {
           </div>
           <h1 style={{ fontFamily: 'var(--sf-font-heading)', fontSize: '2rem', fontWeight: 800, marginBottom: '12px' }}>{displayName}</h1>
           <div className="sf-price-block" style={{ marginBottom: '20px' }}>
-            <span style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--sf-primary)' }}>${(+(price??0)).toFixed(2)}</span>
-            {product.compareAtPrice && <span className="sf-product-compare" style={{ fontSize: '1.1rem', marginLeft: '12px' }}>${(+((product as any)?.compareAtPrice??0)).toFixed(2)}</span>}
+            <span style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--sf-primary)' }}>{formatMoney((+(price??0)))}</span>
+            {comparePrice > price && <span className="sf-product-compare" style={{ fontSize: '1.1rem', marginLeft: '12px' }}>{formatMoney(comparePrice)}</span>}
           </div>
           <p style={{ color: 'var(--sf-text-secondary)', lineHeight: 1.8, marginBottom: '28px' }}>{product.description}</p>
           {product.variants && product.variants.length > 0 && (product.variants.length > 1 || (product.variants[0].name !== 'Default' && product.variants[0].name !== 'default')) && (

@@ -6,7 +6,7 @@
 import { useState, useEffect, useCallback, createContext, useContext } from 'react';
 import type { ReactNode } from 'react';
 import { useParams, useLocation } from 'react-router';
-import { auth, cart as cartApi, getCustomerToken, setCustomerToken, clearCustomerToken, setBuilderApiKey, setClientStoreId } from '../lib/api';
+import { auth, cart as cartApi, getCustomerToken, setCustomerToken, clearCustomerToken, setBuilderApiKey, setClientStoreId, formatMoney, toMajor, setStoreCurrency, store as storeApi } from '../lib/api';
 import type { CartItem, Customer } from '../lib/api';
 
 import { DEFAULT_THEME, themeToCSS } from '../lib/theme';
@@ -241,7 +241,8 @@ const mapBackendCart = (backendCart: any, currentItems: CartItem[] = []): CartIt
       productId: item.productId,
       variantId: item.variantId || undefined,
       name: item.productName || item.name || 'Unnamed Product',
-      price: typeof item.sellPrice === 'number' ? item.sellPrice : (typeof item.price === 'number' ? item.price : 0),
+      // The cart service answers in minor units
+      price: toMajor(typeof item.sellPrice === 'number' ? item.sellPrice : item.price),
       quantity: item.quantity,
       image: item.image || localMatch?.image || '',
     };
@@ -605,7 +606,7 @@ export function CartDrawer() {
             </div>
             <div className="sf-cart-item-details">
               <div className="sf-cart-item-name">{item.name}</div>
-              <div className="sf-cart-item-price">${(item.price * item.quantity).toFixed(2)}</div>
+              <div className="sf-cart-item-price">{formatMoney((item.price * item.quantity))}</div>
               
               <div className="sf-qty-control" style={{ height: '28px', marginTop: '8px', maxWidth: '100px' }}>
                 <button className="sf-qty-btn" onClick={() => updateItem(item.id, item.quantity - 1)}>−</button>
@@ -624,7 +625,7 @@ export function CartDrawer() {
       <div className="sf-cart-footer">
         <div className="sf-cart-subtotal">
           <span>Subtotal</span>
-          <span>${subtotal.toFixed(2)}</span>
+          <span>{formatMoney(subtotal)}</span>
         </div>
         <a href={getLink('/storefront/checkout')} className="sf-btn-primary" style={{ width: '100%', justifyContent: 'center', marginBottom: '10px' }}>
           Checkout →
@@ -815,6 +816,26 @@ export function StorefrontLayout({ storeName, children, themeData, apiKey }: Lay
   }, [(theme as any)?.storeId]);
 
   const finalStoreName = theme?.storeName || storeName || DEFAULT_THEME.storeName;
+
+  // Also during render (not only in the effects above): the cart and sign-in state below make their first
+  // requests when they mount, which happens before this component's effects run. Without the site's token
+  // and store id those first requests were refused (401) for every new visitor.
+  if ((theme as any)?.storeId) setClientStoreId((theme as any).storeId);
+  if (apiKey && typeof window !== 'undefined') setBuilderApiKey(apiKey);
+
+  // Prices are shown in the store's own currency
+  const [, setCurrencyCode] = useState('');
+  useEffect(() => {
+    let cancelled = false;
+    storeApi.getDetails()
+      .then((r: any) => {
+        const d = r?.data ?? r;
+        const code = d?.preferredCurrency || d?.currency || '';
+        if (!cancelled && code) { setStoreCurrency(code); setCurrencyCode(code); }
+      })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [(theme as any)?.storeId, apiKey]);
 
   return (
     <StorefrontThemeContext.Provider value={{ theme }}>
