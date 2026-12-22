@@ -218,6 +218,13 @@ export const auth = {
 
   profile: (token: string) =>
     request<Customer>('/api/customers/auth/me', {}, token),
+
+  /** Emails a 6-digit code to set a new password (same answer whether or not the email is known). */
+  forgotPassword: (email: string) =>
+    request<{ success: boolean; message: string }>('/api/customers/auth/forgot', { method: 'POST', body: JSON.stringify({ email }) }),
+
+  resetPassword: (data: { email: string; code: string; newPassword: string }) =>
+    request<AuthPayload>('/api/customers/auth/reset', { method: 'POST', body: JSON.stringify(data) }),
 };
 
 // ── Products Service ──────────────────────────────────────────────────────

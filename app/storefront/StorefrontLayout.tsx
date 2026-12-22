@@ -411,6 +411,8 @@ interface AuthCtx {
   isLoading: boolean;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, firstName: string, lastName: string) => Promise<void>;
+  /** Signs the shopper in with the session returned after a password reset. */
+  adopt: (token: string, customer: Customer) => void;
   logout: () => void;
   error: string | null;
 }
@@ -446,10 +448,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (e: any) { setError(e.message ?? 'Sign up failed'); throw e; }
   };
 
+  const adopt = (token: string, c: Customer) => { setError(null); setCustomerToken(token); setCustomer(c); };
+
   const logout = () => { clearCustomerToken(); setCustomer(null); };
 
   return (
-    <AuthContext.Provider value={{ customer, isLoading, signIn, signUp, logout, error }}>
+    <AuthContext.Provider value={{ customer, isLoading, signIn, signUp, adopt, logout, error }}>
       {children}
     </AuthContext.Provider>
   );
@@ -524,19 +528,37 @@ export function StorefrontHeader({ storeName, showAuth = true }: HeaderProps) {
 
 // ── Auth Modal ───────────────────────────────────────────────────────────
 export function AuthModal({ onClose }: { onClose: () => void }) {
-  const { signIn, signUp, error } = useAuth();
-  const [mode, setMode]       = useState<'signin' | 'signup'>('signin');
+  const { signIn, signUp, adopt, error: authError } = useAuth();
+  // forgot: ask for the email; reset: type the emailed code and a new password
+  const [mode, setMode]       = useState<'signin' | 'signup' | 'forgot' | 'reset'>('signin');
   const [loading, setLoading] = useState(false);
-  const [form, setForm]       = useState({ email: '', password: '', firstName: '', lastName: '' });
+  const [form, setForm]       = useState({ email: '', password: '', firstName: '', lastName: '', code: '' });
+  const [localError, setLocalError] = useState<string | null>(null);
+  const [notice, setNotice]   = useState<string | null>(null);
+  const resetting = mode === 'forgot' || mode === 'reset';
+  const error = resetting ? localError : authError;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setLocalError(null);
     try {
-      if (mode === 'signin') await signIn(form.email, form.password);
-      else await signUp(form.email, form.password, form.firstName, form.lastName);
-      onClose();
-    } catch { /* error shown via context */ } finally { setLoading(false); }
+      if (mode === 'signin') { await signIn(form.email, form.password); onClose(); }
+      else if (mode === 'signup') { await signUp(form.email, form.password, form.firstName, form.lastName); onClose(); }
+      else if (mode === 'forgot') {
+        await auth.forgotPassword(form.email);
+        setNotice('If this email has an account, we have sent it a 6-digit code.');
+        setForm(f => ({ ...f, password: '', code: '' }));
+        setMode('reset');
+      } else {
+        const { token, customer } = await auth.resetPassword({ email: form.email, code: form.code.trim(), newPassword: form.password });
+        adopt(token, customer);
+        onClose();
+      }
+    } catch (err: any) {
+      if (resetting) setLocalError(err?.message ?? 'Something went wrong. Please try again.');
+      /* sign-in and sign-up errors are shown via context */
+    } finally { setLoading(false); }
   };
 
   const set = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }));
@@ -544,8 +566,9 @@ export function AuthModal({ onClose }: { onClose: () => void }) {
   return (
     <div className="sf-auth-modal-overlay" onClick={onClose}>
       <div className="sf-auth-modal" onClick={e => e.stopPropagation()}>
-        <h2>{mode === 'signin' ? 'Welcome back' : 'Create account'}</h2>
-        <p>{mode === 'signin' ? 'Sign in to your account' : 'Join the store today'}</p>
+        <h2>{mode === 'signin' ? 'Welcome back' : mode === 'signup' ? 'Create account' : 'Reset password'}</h2>
+        <p>{mode === 'signin' ? 'Sign in to your account' : mode === 'signup' ? 'Join the store today'
+          : mode === 'forgot' ? 'Enter your email and we will send you a code' : 'Enter the code from your email and a new password'}</p>
 
         <form onSubmit={handleSubmit}>
           {mode === 'signup' && (
@@ -554,19 +577,33 @@ export function AuthModal({ onClose }: { onClose: () => void }) {
               <input className="sf-input" placeholder="Last name" value={form.lastName} onChange={e => set('lastName', e.target.value)} required style={{ marginBottom: 0 }} />
             </div>
           )}
-          <input className="sf-input" type="email" placeholder="Email address" value={form.email} onChange={e => set('email', e.target.value)} required />
-          <input className="sf-input" type="password" placeholder="Password" value={form.password} onChange={e => set('password', e.target.value)} required />
+          <input className="sf-input" type="email" placeholder="Email address" value={form.email} onChange={e => set('email', e.target.value)} required readOnly={mode === 'reset'} />
+          {mode === 'reset' && (
+            <input className="sf-input" inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code" value={form.code} onChange={e => set('code', e.target.value)} required />
+          )}
+          {mode !== 'forgot' && (
+            <input className="sf-input" type="password" placeholder={mode === 'reset' ? 'New password' : 'Password'} value={form.password} onChange={e => set('password', e.target.value)} required minLength={mode === 'signin' ? undefined : 8} />
+          )}
+          {mode === 'signin' && (
+            <p style={{ textAlign: 'right', margin: '-4px 0 12px' }}>
+              <button type="button" onClick={() => { setLocalError(null); setNotice(null); setMode('forgot'); }}
+                style={{ background: 'none', border: 'none', color: 'var(--sf-primary)', cursor: 'pointer', fontSize: '0.8rem' }}>
+                Forgot password?
+              </button>
+            </p>
+          )}
+          {resetting && notice && <p style={{ color: 'var(--sf-text-muted)', fontSize: '0.82rem', marginBottom: '12px' }}>{notice}</p>}
 
           {error && <p style={{ color: '#f87171', fontSize: '0.82rem', marginBottom: '12px' }}>{error}</p>}
 
           <button className="sf-btn-primary" style={{ width: '100%', justifyContent: 'center' }} disabled={loading}>
-            {loading ? 'Please wait…' : (mode === 'signin' ? 'Sign In' : 'Create Account')}
+            {loading ? 'Please wait…' : mode === 'signin' ? 'Sign In' : mode === 'signup' ? 'Create Account' : mode === 'forgot' ? 'Send Code' : 'Set New Password'}
           </button>
         </form>
 
         <p style={{ textAlign: 'center', marginTop: '20px', fontSize: '0.85rem', color: 'var(--sf-text-muted)' }}>
-          {mode === 'signin' ? "Don't have an account? " : 'Already have an account? '}
-          <button onClick={() => setMode(m => m === 'signin' ? 'signup' : 'signin')}
+          {mode === 'signin' ? "Don't have an account? " : resetting ? 'Remembered it? ' : 'Already have an account? '}
+          <button onClick={() => { setLocalError(null); setNotice(null); setMode(m => m === 'signin' ? 'signup' : 'signin'); }}
             style={{ background: 'none', border: 'none', color: 'var(--sf-primary)', cursor: 'pointer', fontWeight: 700, fontSize: '0.85rem' }}>
             {mode === 'signin' ? 'Sign Up' : 'Sign In'}
           </button>
