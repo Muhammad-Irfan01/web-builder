@@ -524,6 +524,12 @@ export interface BookingSlot {
   isAvailable?: boolean;
 }
 
+// The contact page's message form: stored as a lead in the store's CRM
+export const contact = {
+  send: (data: { name: string; email: string; subject?: string; message: string }) =>
+    request<{ success: boolean }>('/api/storefront/contact', { method: 'POST', body: JSON.stringify(data) }),
+};
+
 export const bookings = {
   listSlots: (storeId?: string | null, ssrToken?: string | null) => 
     request<BookingSlot[]>('/api/booking-slots', {}, ssrToken, storeId),

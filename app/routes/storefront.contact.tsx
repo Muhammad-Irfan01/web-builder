@@ -3,6 +3,7 @@ import type { Route } from '../+types/root';
 import { StorefrontLayout, useStorefrontTheme } from '../storefront/StorefrontLayout';
 import { store as storeApi } from '../lib/api';
 import type { StoreDetails } from '../lib/api';
+import { ContactForm } from '../storefront/ContactForm';
 import '../storefront/storefront.css';
 
 export async function loader({ request }: { request: Request }) {
@@ -96,13 +97,7 @@ function ContactPageContent({ storeName }: { storeName: string }) {
           {/* ── Contact Form ───────────────────────────────────────────── */}
           <div className="glass" style={{ padding: '40px' }}>
             <h3 style={{ marginBottom: '24px' }}>Send us a Message</h3>
-            <form style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <input className="sf-input" placeholder="Your Name" required />
-              <input className="sf-input" type="email" placeholder="Your Email" required />
-              <input className="sf-input" placeholder="Subject" required />
-              <textarea className="sf-input" rows={5} placeholder="Your Message" style={{ resize: 'none' }} required />
-              <button type="submit" className="sf-btn-primary" style={{ justifyContent: 'center' }}>Send Message</button>
-            </form>
+            <ContactForm />
           </div>
 
         </div>

@@ -2,7 +2,7 @@
  * Standalone Published Account — /pub/:projectId/account
  */
 import type { Route } from '../+types/root';
-import { useAuth, StorefrontLayout } from '../storefront/StorefrontLayout';
+import { useAuth, StorefrontLayout, useStorefrontLink } from '../storefront/StorefrontLayout';
 import { resolveProject } from '../lib/project.server';
 import '../storefront/storefront.css';
 
@@ -14,6 +14,7 @@ export async function loader({ params, request }: { params: { projectId: string 
 
 function AccountContent() {
   const { customer, logout, isLoading } = useAuth();
+  const getLink = useStorefrontLink();
 
   if (isLoading) return <div className="sf-skeleton" style={{ height: '200px', margin: '40px' }} />;
 
@@ -22,7 +23,7 @@ function AccountContent() {
       <div style={{ fontSize: '3rem', marginBottom: '24px' }}>👤</div>
       <h2>Please Sign In</h2>
       <p style={{ color: 'var(--sf-text-muted)', marginBottom: '32px' }}>You need to be logged in to view your account.</p>
-      <a href="../" className="sf-btn-primary">Return Home</a>
+      <a href={getLink('/storefront')} className="sf-btn-primary">Return Home</a>
     </div>
   );
 
@@ -30,8 +31,8 @@ function AccountContent() {
     <div className="sf-container" style={{ padding: '40px 24px' }}>
       <div style={{ display: 'flex', gap: '48px' }}>
         <div style={{ width: '240px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <a href="." className="sf-btn-primary" style={{ justifyContent: 'flex-start' }}>Profile</a>
-          <a href="orders" className="sf-btn-outline" style={{ justifyContent: 'flex-start', border: 'none' }}>My Orders</a>
+          <a href={getLink('/storefront/account')} className="sf-btn-primary" style={{ justifyContent: 'flex-start' }}>Profile</a>
+          <a href={getLink('/storefront/account/orders')} className="sf-btn-outline" style={{ justifyContent: 'flex-start', border: 'none' }}>My Orders</a>
           <button onClick={logout} className="sf-btn-outline" style={{ justifyContent: 'flex-start', border: 'none', color: '#f87171' }}>Sign Out</button>
         </div>
         <div style={{ flex: 1 }}>

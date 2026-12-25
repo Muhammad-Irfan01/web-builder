@@ -162,10 +162,12 @@ function PublicBookingsContent({ products, initialSlots, staff, storeName, apiKe
     if (!timeStr) return 0;
     let cleaned = timeStr.trim().toUpperCase();
     let isPM = false;
+    let isAM = false; // "12:00" (24-hour, as the dashboard saves it) is noon; only "12:00 AM" is midnight
     if (cleaned.endsWith('PM')) {
       isPM = true;
       cleaned = cleaned.replace('PM', '').trim();
     } else if (cleaned.endsWith('AM')) {
+      isAM = true;
       cleaned = cleaned.replace('AM', '').trim();
     }
     const parts = cleaned.split(':');
@@ -174,7 +176,7 @@ function PublicBookingsContent({ products, initialSlots, staff, storeName, apiKe
       const min = parts.length >= 2 ? parseInt(parts[1], 10) || 0 : 0;
       if (isPM && hour < 12) {
         hour += 12;
-      } else if (!isPM && hour === 12) {
+      } else if (isAM && hour === 12) {
         hour = 0;
       }
       return hour * 60 + min;
@@ -480,7 +482,7 @@ function PublicBookingsContent({ products, initialSlots, staff, storeName, apiKe
             {/* Time Slot Picker */}
             <div className="glass" style={{ padding: '24px', borderRadius: '16px' }}>
               <h2 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span>⏰</span> 3. Select Time Slot
+                <span>⏰</span> 4. Select Time Slot
               </h2>
               
               <div style={{ display: getAvailableSlots().length > 0 ? 'grid' : 'block', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
@@ -527,7 +529,7 @@ function PublicBookingsContent({ products, initialSlots, staff, storeName, apiKe
             {/* Booking Submission Form */}
             <div className="glass" style={{ padding: '24px', borderRadius: '16px' }}>
               <h2 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span>📝</span> 4. Personal Information
+                <span>📝</span> 5. Personal Information
               </h2>
               
               {message && (

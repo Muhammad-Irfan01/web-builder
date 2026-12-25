@@ -5,6 +5,7 @@ import { useState } from 'react';
 import type { Route } from '../+types/root';
 import { StorefrontLayout, useStorefrontTheme } from '../storefront/StorefrontLayout';
 import { resolveProject } from '../lib/project.server';
+import { ContactForm } from '../storefront/ContactForm';
 import '../storefront/storefront.css';
 
 export async function loader({ params, request }: { params: { projectId: string }; request: Request }) {
@@ -14,7 +15,6 @@ export async function loader({ params, request }: { params: { projectId: string 
 }
 
 function PubContactContent({ storeName }: { storeName: string }) {
-  const [sent, setSent] = useState(false);
   const { theme } = useStorefrontTheme();
 
   const subpageStyle: React.CSSProperties = {
@@ -53,21 +53,7 @@ function PubContactContent({ storeName }: { storeName: string }) {
           </div>
           <div className="glass" style={{ padding: '40px' }}>
             <h3 style={{ marginBottom: '24px' }}>Send us a Message</h3>
-            {sent ? (
-              <div style={{ textAlign: 'center', padding: '40px 0' }}>
-                <div style={{ fontSize: '3rem', marginBottom: '16px' }}>✅</div>
-                <p>Thank you! We'll get back to you shortly.</p>
-              </div>
-            ) : (
-              <form style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}
-                onSubmit={e => { e.preventDefault(); setSent(true); }}>
-                <input className="sf-input" placeholder="Your Name" required />
-                <input className="sf-input" type="email" placeholder="Your Email" required />
-                <input className="sf-input" placeholder="Subject" required />
-                <textarea className="sf-input" rows={5} placeholder="Your Message" style={{ resize: 'none' }} required />
-                <button type="submit" className="sf-btn-primary" style={{ justifyContent: 'center' }}>Send Message</button>
-              </form>
-            )}
+            <ContactForm />
           </div>
         </div>
       </div>

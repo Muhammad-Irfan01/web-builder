@@ -352,7 +352,38 @@ function themeReducer(state: ThemeTokens, action: ThemeAction): ThemeTokens {
 }
 
 // ── CSS Variable Injection ────────────────────────────────────────────────
-export function themeToCSS(theme: ThemeTokens): string {
+// Sites made in the page editor (grapesjs-v1) store only HTML and CSS, no colour tokens. Their shop pages (products,
+// cart, checkout, account) still use the tokens, so without a fallback every button and form field was invisible.
+const LIGHT_FALLBACK = {
+  colorPrimary: '#1f2937', colorSecondary: '#6b7280', colorAccent: '#f59e0b', colorBackground: '#ffffff',
+  colorSurface: '#f8fafc', colorText: '#111827', colorTextMuted: '#6b7280',
+};
+
+// The page's own brand colour: the most used background colour in its CSS that is neither near white nor near black.
+function brandColorFromCss(css: unknown): string | null {
+  if (typeof css !== 'string') return null;
+  const counts = new Map<string, number>();
+  for (const m of css.matchAll(/background(?:-color)?\s*:\s*(#[0-9a-fA-F]{6})\b/g)) {
+    const hex = m[1].toLowerCase();
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const light = (r * 299 + g * 587 + b * 114) / 1000;
+    if (light > 200 || light < 45) continue;
+    counts.set(hex, (counts.get(hex) || 0) + 1);
+  }
+  return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+}
+
+export function withThemeDefaults(theme: Partial<ThemeTokens> & Record<string, any>): ThemeTokens {
+  const t = theme || {};
+  const base: Record<string, any> = t.version === 'grapesjs-v1' || (t.html && !t.colorPrimary)
+    ? { ...DEFAULT_THEME, ...LIGHT_FALLBACK, ...(brandColorFromCss(t.css) ? { colorPrimary: brandColorFromCss(t.css) } : {}) }
+    : { ...DEFAULT_THEME };
+  for (const [k, v] of Object.entries(t)) if (v !== undefined && v !== null && v !== '') base[k] = v;
+  return base as ThemeTokens;
+}
+
+export function themeToCSS(input: ThemeTokens): string {
+  const theme = withThemeDefaults(input);
   return `
     --sf-primary:      ${theme.colorPrimary};
     --sf-secondary:    ${theme.colorSecondary};

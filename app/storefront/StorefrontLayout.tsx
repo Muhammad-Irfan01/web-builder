@@ -9,7 +9,7 @@ import { useParams, useLocation } from 'react-router';
 import { auth, cart as cartApi, getCustomerToken, setCustomerToken, clearCustomerToken, setBuilderApiKey, setClientStoreId, formatMoney, toMajor, setStoreCurrency, store as storeApi } from '../lib/api';
 import type { CartItem, Customer } from '../lib/api';
 
-import { DEFAULT_THEME, themeToCSS } from '../lib/theme';
+import { DEFAULT_THEME, themeToCSS, withThemeDefaults } from '../lib/theme';
 import { normalizeThemeLayout } from '../lib/component-tree';
 
 // ── Storefront Theme Context & Bridge ─────────────────────────────────────
@@ -151,7 +151,7 @@ export function useThemeBridge(setTheme: (t: any) => void) {
           const cssVars = themeToCSS(parsed);
           document.documentElement.setAttribute('style', cssVars);
           
-          const fontUrl = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(parsed.fontBody)}:wght@400;500;600;700&family=${encodeURIComponent(parsed.fontHeading)}:wght@600;700;800&display=swap`;
+          const fontUrl = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(withThemeDefaults(parsed).fontBody)}:wght@400;500;600;700&family=${encodeURIComponent(withThemeDefaults(parsed).fontHeading)}:wght@600;700;800&display=swap`;
           let link = document.getElementById('sf-font-link') as HTMLLinkElement | null;
           if (!link) {
             link = document.createElement('link');
@@ -945,13 +945,10 @@ export function StorefrontFooter({ storeName }: { storeName: string }) {
                     <h4>Account</h4>
                     <a href={getLink('/storefront/account')}>My Account</a>
                     <a href={getLink('/storefront/account/orders')}>Orders</a>
-                    <a href={getLink('/storefront/account/tracking')}>Track Order</a>
                   </div>
                   <div className="sf-footer-col">
                     <h4>Support</h4>
                     <a href={getLink('/storefront/contact')}>Contact Us</a>
-                    <a href={getLink('/storefront/faq')}>FAQ</a>
-                    <a href={getLink('/storefront/returns')}>Returns</a>
                   </div>
                 </>
               )}

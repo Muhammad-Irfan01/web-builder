@@ -423,8 +423,10 @@ function CheckoutContent({ storeId, apiKey, whatsappPhone }: { storeId?: string;
         <p style={{ color: 'var(--sf-text-muted)', marginBottom: '32px', maxWidth: '600px', margin: '0 auto 32px auto', lineHeight: '1.6' }}>
           {isPayLater ? (
             <>
-              Your order has been received, but your payment is still pending.
-              Please check your WhatsApp (<strong>{address.phone}</strong>) to make the payment and confirm your order at your ease.
+              Your order <strong>#{orderId}</strong> has been received and your payment is still pending.{' '}
+              {whatsappLink
+                ? <>Please check your WhatsApp (<strong>{address.phone}</strong>) to make the payment and confirm your order.</>
+                : <>The store will contact you on <strong>{address.phone}</strong> to arrange payment and delivery.</>}
             </>
           ) : (
             <>
@@ -638,7 +640,9 @@ function CheckoutContent({ storeId, apiKey, whatsappPhone }: { storeId?: string;
                     </div>
                   ) : (
                     <div style={{ padding: '24px', borderRadius: '16px', background: 'color-mix(in srgb, var(--sf-text) 3%, transparent)', border: '1px solid color-mix(in srgb, var(--sf-text) 10%, transparent)' }}>
-                      Card payment is not set up for this store yet. Please choose another payment method.
+                      {gatewayConfig?.enabledPaymentMethods?.includes('pay_later')
+                        ? 'Card payment is not set up for this store yet. Please choose another payment method.'
+                        : 'This store cannot take online orders yet. Please contact the store to place your order.'}
                     </div>
                   )
                 ) : (

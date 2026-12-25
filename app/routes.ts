@@ -52,6 +52,7 @@ export default [
   route("pub/:projectId/contact",           "routes/pub.$projectId.contact.tsx"),
   route("pub/:projectId/bookings",          "routes/pub.$projectId.bookings.tsx"),
   route("pub/:projectId/account",            "routes/pub.$projectId.account._index.tsx"),
+  route("pub/:projectId/account/orders",     "routes/pub.$projectId.account.orders.tsx"),
   route("pub/:projectId/sitemap.xml",       "routes/pub.$projectId.sitemap[.]xml.ts"),
 
   // ── White-Label Custom Domain Storefront Routes (resolved via Host header) ──
@@ -62,6 +63,7 @@ export default [
   route("about",                            "routes/about.tsx"),
   route("contact",                          "routes/contact.tsx"),
   route("account",                          "routes/account._index.tsx"),
+  route("account/orders",                   "routes/account.orders.tsx"),
   route("sitemap.xml",                      "routes/sitemap[.]xml.ts"),
 
   // ── Catch-All Splat Route for Security & 404 Handling ──────────────────
