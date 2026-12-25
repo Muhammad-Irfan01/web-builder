@@ -14,6 +14,7 @@ import type { Product } from '../lib/api';
 import { StorefrontLayout, useCart, useStorefrontTheme, useStorefrontLink } from '../storefront/StorefrontLayout';
 import { ComponentRenderer } from '../storefront/ComponentRenderer';
 import { resolveProject } from '../lib/project.server';
+import { TemplatePage } from '../storefront/TemplatePage';
 import '../storefront/storefront.css';
 
 
@@ -80,12 +81,7 @@ function PubHomeContent({ products, storeName, staff, slots }: { products: Produ
 
   // If project has GrapesJS compiled HTML/CSS, render it with full fidelity
   if (theme?.version === 'grapesjs-v1' && theme?.html) {
-    return (
-      <div className="grapesjs-storefront-wrapper">
-        {theme.css && <style dangerouslySetInnerHTML={{ __html: theme.css }} />}
-        <div dangerouslySetInnerHTML={{ __html: theme.html }} />
-      </div>
-    );
+    return <TemplatePage html={theme.html} css={theme.css} />;
   }
 
   const activeLayout = theme?.layout || [];

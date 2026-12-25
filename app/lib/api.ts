@@ -526,7 +526,7 @@ export interface BookingSlot {
 
 // The contact page's message form: stored as a lead in the store's CRM
 export const contact = {
-  send: (data: { name: string; email: string; subject?: string; message: string }) =>
+  send: (data: { name: string; email?: string; phone?: string; subject?: string; message: string }) =>
     request<{ success: boolean }>('/api/storefront/contact', { method: 'POST', body: JSON.stringify(data) }),
 };
 

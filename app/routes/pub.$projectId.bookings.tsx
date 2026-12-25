@@ -289,8 +289,10 @@ function PublicBookingsContent({ products, initialSlots, staff, storeName, apiKe
       const endHh = String(Math.floor(endMin / 60)).padStart(2, '0');
       const endMm = String(endMin % 60).padStart(2, '0');
       
-      const startIso = `${selectedDate}T${startHh}:${startMm}:00.000Z`;
-      const endIso = `${selectedDate}T${endHh}:${endMm}:00.000Z`;
+      // The slot's hours are wall-clock time (as the merchant typed them), not UTC: 10:00 used to reach the
+      // dashboard as 13:00 in Riyadh
+      const startIso = new Date(`${selectedDate}T${startHh}:${startMm}:00`).toISOString();
+      const endIso = new Date(`${selectedDate}T${endHh}:${endMm}:00`).toISOString();
 
       await bookingsApi.create({
         storeId: activeStoreId,
@@ -305,7 +307,7 @@ function PublicBookingsContent({ products, initialSlots, staff, storeName, apiKe
         endAt: endIso,
         totalAmount: Math.round(getProductPrice(selectedProduct) * 100), // minor units (the server uses its own catalog price anyway)
         staffId: selectedStaffId || undefined,
-      }, theme?.storeId, apiKey);
+      }, theme?.storeId); // no explicit token: a signed-in shopper's own login is used, so the booking is theirs
 
       setMessage({ type: 'success', text: 'Booking successfully scheduled! We will contact you soon.' });
       setName('');
