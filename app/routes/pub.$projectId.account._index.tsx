@@ -29,7 +29,7 @@ function AccountContent() {
 
   return (
     <div className="sf-container" style={{ padding: '40px 24px' }}>
-      <div style={{ display: 'flex', gap: '48px' }}>
+      <div style={{ display: 'flex', gap: '48px' }} className="sf-account-layout">
         <div style={{ width: '240px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
           <a href={getLink('/storefront/account')} className="sf-btn-primary" style={{ justifyContent: 'flex-start' }}>Profile</a>
           <a href={getLink('/storefront/account/orders')} className="sf-btn-outline" style={{ justifyContent: 'flex-start', border: 'none' }}>My Orders</a>

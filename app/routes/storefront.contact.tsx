@@ -47,7 +47,7 @@ function ContactPageContent({ storeName }: { storeName: string }) {
             <p className="sf-section-sub">We'd love to hear from you. Reach out via any of the channels below.</p>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '64px', marginTop: '40px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '64px', marginTop: '40px' }} className="sf-two-col">
           
           {/* ── Contact Details ────────────────────────────────────────── */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '40px' }}>

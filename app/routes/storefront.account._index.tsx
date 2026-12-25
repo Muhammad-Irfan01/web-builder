@@ -32,7 +32,7 @@ export default function AccountProfile() {
   return (
     <StorefrontLayout storeName="Account">
       <div className="sf-container" style={{ padding: '40px 24px' }}>
-        <div style={{ display: 'flex', gap: '48px' }}>
+        <div style={{ display: 'flex', gap: '48px' }} className="sf-account-layout">
           
           {/* ── Sidebar ───────────────────────────────────────────────── */}
           <div style={{ width: '240px', display: 'flex', flexDirection: 'column', gap: '8px' }}>

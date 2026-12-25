@@ -38,7 +38,7 @@ function PubAboutContent({ storeName }: { storeName: string }) {
           <p style={{ color: 'var(--sf-text-muted)', marginBottom: '32px' }}>
             {theme?.aboutPageMission || 'Our mission is to empower individuals through exceptional products and unparalleled service. We strive to be a sustainable and ethical business that gives back to the community.'}
           </p>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '32px', marginTop: '60px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '32px', marginTop: '60px' }} className="sf-two-col">
             <div className="glass" style={{ padding: '32px' }}>
               <div style={{ fontSize: '2rem', marginBottom: '16px' }}>🌟</div>
               <h3 style={{ marginBottom: '12px' }}>Quality Guaranteed</h3>

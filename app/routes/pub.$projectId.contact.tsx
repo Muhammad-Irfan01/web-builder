@@ -32,7 +32,7 @@ function PubContactContent({ storeName }: { storeName: string }) {
           <h1 className="sf-section-title">{theme?.contactPageHeadline || 'Get in Touch'}</h1>
           <p className="sf-section-sub">We'd love to hear from you.</p>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '64px', marginTop: '40px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '64px', marginTop: '40px' }} className="sf-two-col">
           <div style={{ display: 'flex', flexDirection: 'column', gap: '40px' }}>
             {/* Only the details the merchant has filled in: never invented contact details on a live site */}
             {[['📍', 'Our Address', theme?.contactPageAddress],

@@ -786,3 +786,26 @@ body {
   color: var(--sf-text-muted);
 }
 
+
+/* ── Phones ─────────────────────────────────────────────────────────────
+   The shop pages (booking, contact, account, product) were laid out in fixed two-column grids and a single-row
+   header, so on a phone they ran off the side of the screen. */
+@media (max-width: 720px) {
+  .sf-header { height: auto; padding: 10px 0; }
+  .sf-header-inner { flex-wrap: wrap; row-gap: 8px; }
+  .sf-logo { font-size: 1.15rem; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sf-nav { order: 3; width: 100%; justify-content: center; gap: 20px; flex-wrap: wrap; }
+  .sf-header-actions { gap: 8px; }
+  .sf-header-actions .sf-cart-btn { padding: 6px 10px; font-size: 0.8rem; white-space: nowrap; }
+
+  .bookings-layout-grid,
+  .sf-two-col { grid-template-columns: 1fr !important; gap: 24px !important; }
+  .sf-account-layout { flex-direction: column !important; gap: 24px !important; }
+  .sf-account-layout > div:first-child { width: 100% !important; flex-direction: row !important; flex-wrap: wrap; }
+
+  .sf-product-detail { grid-template-columns: 1fr; gap: 24px; padding: 24px 0; }
+
+  .sf-footer-grid { grid-template-columns: 1fr 1fr; gap: 24px; }
+  .sf-footer-grid > :first-child { grid-column: 1 / -1; }
+  .sf-footer-bottom { flex-direction: column; gap: 8px; text-align: center; }
+}
